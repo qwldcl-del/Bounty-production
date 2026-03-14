@@ -22,7 +22,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
  * On cold start, we ensure proper initialization before allowing navigation.
  */
 export default function Index() {
-  const { session, isLoading, profile, isPasswordRecovery } = useAuthContext()
+  const { session, isLoading, isProfileLoading, profile, isPasswordRecovery } = useAuthContext()
   const router = useRouter()
   const latestSessionIdRef = useRef<string | null>(null)
   const hasNavigatedRef = useRef(false)
@@ -58,6 +58,17 @@ export default function Index() {
     if (isLoading) {
       if (__DEV__) {
         console.log('[index] Auth still loading, waiting...')
+      }
+      return () => {
+        isActive = false
+      }
+    }
+
+    // Wait for profile to be loaded when session exists
+    // This prevents incorrect redirects to onboarding during profile fetch
+    if (session?.user && isProfileLoading) {
+      if (__DEV__) {
+        console.log('[index] Profile still loading, waiting...')
       }
       return () => {
         isActive = false
@@ -176,13 +187,13 @@ export default function Index() {
     return () => {
       isActive = false
     }
-  }, [session, isLoading, profile, isPasswordRecovery, router])
+  }, [session, isLoading, isProfileLoading, profile, isPasswordRecovery, router])
 
   // Show loading spinner while checking authentication state
   // CRITICAL: This prevents any content flash before auth is determined
-  if (isLoading) {
+  if (isLoading || (session?.user && isProfileLoading)) {
     if (__DEV__) {
-      console.log('[index] Rendering loading state')
+      console.log('[index] Rendering loading state', { isLoading, isProfileLoading: session?.user ? isProfileLoading : 'N/A' })
     }
     return (
       <View className="flex-1 items-center justify-center bg-emerald-800">
