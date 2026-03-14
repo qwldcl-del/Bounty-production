@@ -5,6 +5,7 @@ export type AuthData = {
   session?: Session | null
   profile?: any | null
   isLoading: boolean
+  isProfileLoading: boolean
   isLoggedIn: boolean
   isEmailVerified: boolean
   isPasswordRecovery: boolean
@@ -14,6 +15,7 @@ export const AuthContext = createContext<AuthData>({
   session: undefined,
   profile: undefined,
   isLoading: true,
+  isProfileLoading: true,
   isLoggedIn: false,
   isEmailVerified: false,
   isPasswordRecovery: false,

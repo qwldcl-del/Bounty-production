@@ -54,6 +54,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | undefined | null>()
   const [profile, setProfile] = useState<any>()
   const [isLoading, setIsLoading] = useState<boolean>(true)
+  const [isProfileLoading, setIsProfileLoading] = useState<boolean>(true)
   const [isEmailVerified, setIsEmailVerified] = useState<boolean>(false)
   const [isPasswordRecovery, setIsPasswordRecovery] = useState<boolean>(false)
   const refreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -223,6 +224,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
 
     const fetchSession = async () => {
       setIsLoading(true)
+      setIsProfileLoading(true)
       let sessionFound = false
 
       try {
@@ -256,12 +258,14 @@ export default function AuthProvider({ children }: PropsWithChildren) {
             await authProfileService.setSession(session)
             // Mark that profile fetch has completed (successfully or not)
             profileFetchCompletedRef.current = true
+            setIsProfileLoading(false)
           } catch (e) {
             // Profile service errors shouldn't block auth flow
             // These can occur when service is unavailable or during tests
             reportWarning('[AuthProvider] Profile service unavailable during session sync:', e)
             // Even on error, mark as completed to avoid blocking
             profileFetchCompletedRef.current = true
+            setIsProfileLoading(false)
           }
 
           // Explicitly clear loading now that profile fetch is complete.
@@ -314,6 +318,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
           // If there is a session, wait for the profile to load via subscription
           if (!sessionFound) {
             setIsLoading(false)
+            setIsProfileLoading(false)
           }
           isInitializingRef.current = false
         }
@@ -366,18 +371,21 @@ export default function AuthProvider({ children }: PropsWithChildren) {
       
       // Reset profile fetch flag for events that trigger profile fetch
       profileFetchCompletedRef.current = false
+      setIsProfileLoading(true)
       
       // Sync session with auth profile service
         try {
           await authProfileService.setSession(session)
           // Mark profile fetch as completed after setSession finishes
           profileFetchCompletedRef.current = true
+          setIsProfileLoading(false)
         } catch (e) {
           // Profile service errors shouldn't block auth flow
           // These can occur when service is unavailable or during tests
           reportWarning('[AuthProvider] Profile service unavailable during session sync:', e)
           // Mark as completed even on error to avoid blocking
           profileFetchCompletedRef.current = true
+          setIsProfileLoading(false)
         }
 
       // Explicitly clear loading now that profile fetch is complete.
@@ -577,6 +585,7 @@ export default function AuthProvider({ children }: PropsWithChildren) {
       value={{
         session,
         isLoading,
+        isProfileLoading,
         profile,
         isLoggedIn: Boolean(session),
         isEmailVerified,
